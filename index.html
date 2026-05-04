@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Vui Học Toán Lớp 2</title>
+    <!-- Sử dụng Tailwind CSS qua CDN để responsive và styling nhanh -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font chữ đáng yêu cho bé -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #bbf7d0 0%, #bfdbfe 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Nút bấm phong cách hoạt hình */
+        .btn-cartoon {
+            transition: all 0.1s ease-in-out;
+            box-shadow: 0 6px 0 0 rgba(0,0,0,0.15);
+        }
+        .btn-cartoon:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 0 rgba(0,0,0,0.15);
+        }
+
+        /* Hiệu ứng nhấp nháy cho đáp án đúng khi bé chọn sai */
+        @keyframes blink-green {
+            0%, 100% { background-color: white; border-color: #93c5fd; color: #374151; transform: scale(1); }
+            50% { background-color: #4ade80; border-color: #22c55e; color: white; transform: scale(1.05); }
+        }
+        .blink-correct {
+            animation: blink-green 1s infinite;
+            pointer-events: none;
+        }
+
+        /* Trạng thái đáp án */
+        .opt-btn {
+            transition: all 0.2s ease;
+        }
+        .opt-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            background-color: #eff6ff;
+        }
+        .opt-correct {
+            background-color: #4ade80 !important; /* Xanh lá */
+            border-color: #22c55e !important;
+            color: white !important;
+        }
+        .opt-wrong {
+            background-color: #f87171 !important; /* Đỏ */
+            border-color: #ef4444 !important;
+            color: white !important;
+        }
+        
+        .bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- MÀN HÌNH CHÍNH -->
+    <div id="start-screen" class="bg-white rounded-[2rem] shadow-2xl p-8 md:p-12 max-w-xl w-full text-center bounce-in">
+        <h1 class="text-4xl md:text-5xl font-black text-orange-500 mb-6 drop-shadow-md">Vui Học Toán Lớp 2</h1>
+        <p class="text-xl text-gray-600 mb-10 font-bold">Cùng nhau ôn tập và nhận điểm 10 nhé!</p>
+        <button onclick="startGame()" class="btn-cartoon bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-black text-2xl py-4 px-10 rounded-full w-full">
+            BẮT ĐẦU CHƠI 🚀
+        </button>
+    </div>
+
+    <!-- MÀN HÌNH CÂU HỎI -->
+    <div id="game-screen" class="hidden bg-white rounded-[2rem] shadow-2xl p-6 md:p-10 max-w-3xl w-full">
+        <!-- Progress -->
+        <div class="flex justify-between items-center mb-6">
+            <span id="question-counter" class="text-lg md:text-xl font-bold text-blue-500 bg-blue-100 py-1 px-4 rounded-full">Câu: 1/10</span>
+            <span id="score-display" class="text-lg md:text-xl font-bold text-green-600 bg-green-100 py-1 px-4 rounded-full">Điểm: 0</span>
+        </div>
+
+        <!-- Nội dung câu hỏi -->
+        <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 mb-8 leading-snug">
+            Nội dung câu hỏi sẽ hiển thị ở đây?
+        </h2>
+
+        <!-- Các đáp án -->
+        <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <!-- Nút đáp án sinh tự động bằng JS -->
+        </div>
+
+        <!-- Phản hồi đúng/sai -->
+        <div id="feedback" class="text-center min-h-[60px] mb-6">
+            <!-- Text phản hồi -->
+        </div>
+
+        <!-- Nút tiếp tục -->
+        <button id="next-btn" onclick="nextQuestion()" class="hidden btn-cartoon bg-blue-500 hover:bg-blue-600 text-white font-black text-xl py-4 px-8 rounded-full w-full">
+            CÂU TIẾP THEO ➡️
+        </button>
+    </div>
+
+    <!-- MÀN HÌNH KẾT THÚC -->
+    <div id="end-screen" class="hidden bg-white rounded-[2rem] shadow-2xl p-8 md:p-12 max-w-xl w-full text-center">
+        <h1 class="text-4xl md:text-5xl font-black text-green-500 mb-4">Hoàn thành! 🎉</h1>
+        <h2 class="text-2xl md:text-3xl font-bold text-gray-700 mb-6">Chúc mừng con đã hoàn thành!</h2>
+        <div class="bg-yellow-100 rounded-3xl p-6 mb-8">
+            <p class="text-xl font-bold text-gray-600 mb-2">Số câu trả lời đúng:</p>
+            <p id="final-score" class="text-5xl font-black text-orange-500">0/0</p>
+        </div>
+        <button onclick="resetGame()" class="btn-cartoon bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-black text-2xl py-4 px-10 rounded-full w-full">
+            🔄 CHƠI LẠI TỪ ĐẦU
+        </button>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU CÂU HỎI (Bao gồm toàn bộ Đề 1, Đề 2, Đề 3) ---
+        const questions = [
+            // ================== ĐỀ 01 ==================
+            { q: "Các số 357, 565, 429, 678 được xếp theo thứ tự từ bé đến lớn là:", options: ["357, 429, 565, 678", "678, 565, 429, 357", "357, 565, 678, 429", "678, 429, 327, 565"], answer: 0 },
+            { q: "Trong phép tính: 5 x 4 = 20 thì 4 được gọi là:", options: ["Tích", "Thừa số", "Số chia", "Thương"], answer: 1 },
+            { q: "Điền dấu thích hợp vào chỗ chấm: 537 ... 497", options: [">", "<", "=", "+"], answer: 0 },
+            { q: "Điền dấu thích hợp vào chỗ chấm: 365 ... 300 + 60 + 5", options: [">", "<", "=", "-"], answer: 2 },
+            { q: "Số thích hợp để điền vào chỗ chấm: 2km = ... m", options: ["20 m", "200 m", "2000 m", "20000 m"], answer: 2 },
+            { q: "Số thích hợp để điền vào chỗ chấm: 70 cm = ... dm", options: ["7 dm", "700 dm", "70 dm", "17 dm"], answer: 0 },
+            { q: "Mỗi hàng có 2 học sinh. Hỏi 5 hàng như vậy có bao nhiêu học sinh?", options: ["7 học sinh", "10 học sinh", "3 học sinh", "12 học sinh"], answer: 1 },
+            { q: "Quả bóng đá các bạn nam hay chơi trên sân có dạng hình gì?", options: ["Khối lập phương", "Khối trụ", "Khối cầu", "Khối chữ nhật"], answer: 2 },
+            { q: "Kết quả của phép tính: 358 + 214 = ?", options: ["572", "562", "472", "582"], answer: 0 },
+            { q: "Kết quả của phép tính: 845 – 120 = ?", options: ["715", "625", "725", "825"], answer: 2 },
+            { q: "Kết quả của phép tính: 236 + 523 = ?", options: ["769", "759", "659", "859"], answer: 1 },
+            { q: "Kết quả của phép tính: 880 – 54 = ?", options: ["836", "826", "340", "846"], answer: 1 },
+            { q: "Tính giá trị của biểu thức: 420kg + 53kg – 212kg = ?", options: ["261 kg", "271 kg", "251 kg", "685 kg"], answer: 0 },
+            { q: "Tính giá trị của biểu thức: 1000 – 400 + 99 = ?", options: ["599", "699", "799", "499"], answer: 1 },
+            { q: "Cho các số 2, 5, 10. Phép tính nào ĐÚNG được lập từ 3 số này?", options: ["2 + 5 = 10", "10 - 5 = 2", "2 x 5 = 10", "10 : 2 = 4"], answer: 2 },
+            { q: "Một cửa hàng buổi sáng bán được 345kg gạo, chiều bán được nhiều hơn sáng 136kg. Hỏi buổi chiều bán được bao nhiêu ki-lô-gam?", options: ["209 kg", "481 kg", "471 kg", "491 kg"], answer: 1 },
+		];
+
+        // --- BIẾN TRẠNG THÁI ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // Các phần tử DOM
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackArea = document.getElementById('feedback');
+        const nextBtn = document.getElementById('next-btn');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreDisplay = document.getElementById('score-display');
+        const finalScore = document.getElementById('final-score');
+
+        // Bắt đầu game
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('bounce-in');
+            loadQuestion();
+        }
+
+        // Tải nội dung câu hỏi
+        function loadQuestion() {
+            // Xóa dữ liệu cũ
+            optionsContainer.innerHTML = '';
+            feedbackArea.innerHTML = '';
+            nextBtn.classList.add('hidden');
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            // Cập nhật thông tin
+            questionCounter.innerText = `Câu: ${currentQuestionIndex + 1}/${questions.length}`;
+            scoreDisplay.innerText = `Điểm: ${score}`;
+            questionText.innerText = currentQuestion.q;
+
+            // Tạo các nút đáp án
+            currentQuestion.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn bg-white border-4 border-blue-200 text-gray-700 font-bold text-lg md:text-xl py-4 px-6 rounded-2xl w-full text-left flex items-center';
+                // Đánh nhãn A, B, C, D
+                const labels = ['A', 'B', 'C', 'D'];
+                btn.innerHTML = `<span class="bg-blue-100 text-blue-600 w-10 h-10 flex items-center justify-center rounded-full mr-4 shrink-0 border-2 border-blue-300 font-black">${labels[index]}</span> ${option}`;
+                btn.onclick = () => selectOption(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // Xử lý khi bé chọn đáp án
+        function selectOption(selectedIndex, selectedBtn) {
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = (selectedIndex === currentQuestion.answer);
+            const allBtns = optionsContainer.querySelectorAll('.opt-btn');
+
+            // Vô hiệu hóa tất cả các nút
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                btn.style.cursor = 'not-allowed';
+            });
+
+            if (isCorrect) {
+                // Đúng
+                score++;
+                scoreDisplay.innerText = `Điểm: ${score}`;
+                selectedBtn.classList.add('opt-correct');
+                // Đổi màu hình tròn nhãn
+                selectedBtn.querySelector('span').classList.replace('bg-blue-100', 'bg-green-200');
+                selectedBtn.querySelector('span').classList.replace('text-blue-600', 'text-green-800');
+                
+                feedbackArea.innerHTML = `
+                    <div class="bounce-in text-green-500 font-black text-3xl">
+                        ✨ Chính xác! 😊 ✨
+                    </div>`;
+            } else {
+                // Sai
+                selectedBtn.classList.add('opt-wrong');
+                selectedBtn.querySelector('span').classList.replace('bg-blue-100', 'bg-red-200');
+                selectedBtn.querySelector('span').classList.replace('text-blue-600', 'text-red-800');
+
+                // Làm nhấp nháy đáp án đúng
+                const correctBtn = allBtns[currentQuestion.answer];
+                correctBtn.classList.add('blink-correct');
+
+                feedbackArea.innerHTML = `
+                    <div class="bounce-in text-red-500 font-black text-3xl drop-shadow-sm">
+                        ❌ Chưa đúng rồi! 😢
+                    </div>`;
+            }
+
+            // Hiện nút câu tiếp theo
+            nextBtn.classList.remove('hidden');
+            nextBtn.classList.add('bounce-in');
+        }
+
+        // Chuyển câu hỏi hoặc kết thúc
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        // Màn hình hoàn thành
+        function showEndScreen() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            endScreen.classList.add('bounce-in');
+            finalScore.innerText = `${score} / ${questions.length}`;
+        }
+
+        // Chơi lại
+        function resetGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
